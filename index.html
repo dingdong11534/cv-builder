@@ -1,0 +1,855 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>CV Builder</title>
+  <link rel="icon" href="data:,">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+  <link rel="stylesheet" href="css/style.css">
+  <!-- Kept inline on purpose: printCV() reads this block so print works offline and under file://. -->
+  <style id="paper-css">
+    .paper {
+      width: var(--page-w, 794px);
+      min-height: var(--page-h, 1123px);
+      background: #fff;
+      color: #1d2a2a;
+      padding: var(--pad-y, 48px) var(--pad-x, 54px);
+      font-family: var(--font, Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
+      font-size: var(--fs, 13px);
+      line-height: var(--lh, 1.5);
+      box-shadow: 0 10px 34px rgba(0, 0, 0, .14);
+      margin: 0 auto;
+      box-sizing: border-box;
+      text-align: left;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    .paper *,
+    .paper *::before,
+    .paper *::after {
+      box-sizing: border-box;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    .paper h1 {
+      margin: 0;
+      font-size: calc(32px * var(--h1-scale, 1));
+      letter-spacing: -.02em;
+      line-height: 1.12;
+      font-weight: 700;
+    }
+
+    .paper h2 {
+      margin: 0 0 8px;
+      font-size: .85em;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      color: var(--A);
+      font-weight: 700;
+      break-after: avoid;
+      page-break-after: avoid;
+    }
+
+    .paper p {
+      margin: 0;
+    }
+
+    .paper ul {
+      margin: 4px 0 0;
+      padding-left: 18px;
+    }
+
+    .paper li {
+      margin: 2px 0;
+    }
+
+    .paper .sec-blk {
+      margin-bottom: var(--sec-gap, 19px);
+    }
+
+    .paper .sec-summary,
+    .paper .sec-skills,
+    .paper .sec-lang {
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    .paper .sb {
+      min-width: 0;
+    }
+
+    .paper .entry {
+      margin-bottom: var(--entry-gap, 12px);
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    .paper .entry:last-child {
+      margin-bottom: 0;
+    }
+
+    .paper .eh {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: baseline;
+    }
+
+    .paper .co {
+      color: #4b5b59;
+    }
+
+    .paper .when {
+      color: #5f6f6d;
+      font-size: .92em;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .paper .sub {
+      color: #5f6f6d;
+      font-size: .92em;
+    }
+
+    .paper .ttl {
+      font-size: 1.14em;
+      color: #5f6f6d;
+      margin-top: 4px;
+    }
+
+    .paper .c-contact {
+      margin-top: 8px;
+      color: #5f6f6d;
+      font-size: .92em;
+    }
+
+    .paper .photo {
+      width: 84px;
+      height: 84px;
+      border-radius: 50%;
+      object-fit: cover;
+      display: block;
+      margin: 0 auto 12px;
+    }
+
+    .paper .chips span {
+      display: inline-block;
+      border: 1px solid var(--A);
+      color: var(--A);
+      border-radius: 4px;
+      padding: 1px 7px;
+      margin: 0 5px 6px 0;
+      font-size: .9em;
+    }
+
+    .paper .skill-cols {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 4px 14px;
+    }
+
+    .paper .skill-cols li {
+      margin: 0;
+      padding-left: 10px;
+      position: relative;
+    }
+
+    .paper .skill-cols li::before {
+      content: "•";
+      position: absolute;
+      left: 0;
+      color: var(--A);
+    }
+
+    .paper .lang {
+      margin-bottom: 4px;
+    }
+
+    .paper .lang span {
+      color: #5f6f6d;
+    }
+
+    .paper .side-contact {
+      font-size: .9em;
+      line-height: 1.65;
+      margin-bottom: 22px;
+      overflow-wrap: anywhere;
+    }
+
+    /* 1. Classic */
+    .t-classic .c-head {
+      text-align: center;
+      border-bottom: 2px solid var(--A);
+      padding-bottom: 16px;
+      margin-bottom: var(--sec-gap, 20px);
+    }
+
+    .t-classic h1 {
+      font-size: calc(36px * var(--h1-scale, 1));
+      font-weight: 600;
+    }
+
+    .t-classic h2 {
+      border-bottom: 1px solid #d6e0dd;
+      padding-bottom: 4px;
+    }
+
+    /* 2. Minimal */
+    .t-minimal h1 {
+      font-weight: 300;
+      font-size: calc(40px * var(--h1-scale, 1));
+      letter-spacing: -.03em;
+    }
+
+    .t-minimal .ttl {
+      color: var(--A);
+    }
+
+    .t-minimal .mn-head {
+      padding-bottom: 16px;
+      margin-bottom: 12px;
+    }
+
+    .t-minimal .sec-blk {
+      display: grid;
+      grid-template-columns: 145px 1fr;
+      gap: 16px;
+      border-top: 1px solid #e3eae8;
+      padding-top: 12px;
+      margin-bottom: calc(var(--sec-gap, 18px) * .85);
+    }
+
+    .t-minimal .sec-blk h2 {
+      margin: 0;
+      color: #5f6f6d;
+      letter-spacing: .1em;
+    }
+
+    /* 3. Modern (single .paper.t-modern grid; no nested .t-modern) */
+    .paper.t-modern {
+      padding: 0;
+      display: grid;
+      grid-template-columns: var(--side-w, 245px) 1fr;
+      align-items: stretch;
+    }
+
+    .paper.t-modern.side-right {
+      grid-template-columns: 1fr var(--side-w, 245px);
+    }
+
+    .paper.t-modern.side-right .m-main {
+      order: 1;
+    }
+
+    .paper.t-modern.side-right .m-side {
+      order: 2;
+    }
+
+    .m-side {
+      background: var(--A);
+      color: #fff;
+      padding: var(--side-pad-y, 42px) var(--side-pad-x, 24px);
+      min-width: 0;
+    }
+
+    .m-side h2 {
+      color: #fff;
+      opacity: .92;
+    }
+
+    .m-side .photo {
+      width: 112px;
+      height: 112px;
+      border-radius: 14px;
+      margin: 0 0 16px;
+    }
+
+    .m-side .chips span {
+      border-color: rgba(255, 255, 255, .75);
+      color: #fff;
+    }
+
+    .m-side .lang span,
+    .m-side .co,
+    .m-side .when,
+    .m-side .sub {
+      color: rgba(255, 255, 255, .85);
+    }
+
+    .m-side .entry b {
+      color: #fff;
+    }
+
+    .m-main {
+      padding: var(--pad-y, 48px) calc(var(--pad-x, 54px) * .82);
+      min-width: 0;
+    }
+
+    .m-main h1 {
+      color: var(--A);
+      font-size: calc(36px * var(--h1-scale, 1));
+    }
+
+    .m-main header {
+      margin-bottom: var(--sec-gap, 22px);
+      padding-bottom: 14px;
+      border-bottom: 1px solid #e3eae8;
+    }
+
+    /* 4. Atelier (single-column editorial with side photo) */
+    .t-atelier .at-head {
+      display: flex;
+      gap: 18px;
+      align-items: center;
+      border-bottom: 1.5px solid var(--A);
+      padding-bottom: 14px;
+      margin-bottom: var(--sec-gap, 19px);
+    }
+
+    .t-atelier .photo {
+      width: 78px;
+      height: 78px;
+      border-radius: 10px;
+      margin: 0;
+      flex-shrink: 0;
+    }
+
+    .t-atelier .at-meta {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .t-atelier .at-contact {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 14px;
+      margin-top: 7px;
+      font-size: .9em;
+      color: #4b5b59;
+    }
+
+    .t-atelier h2 {
+      border-bottom: 1px solid #dde6e4;
+      padding-bottom: 4px;
+    }
+
+    /* 5. Heritage (minimal centered serif) */
+    .t-heritage .hr-head {
+      text-align: center;
+      margin-bottom: var(--sec-gap, 20px);
+    }
+
+    .t-heritage .hr-head .photo {
+      width: 76px;
+      height: 76px;
+      border-radius: 10px;
+    }
+
+    .t-heritage h1 {
+      font-weight: 400;
+      font-size: calc(34px * var(--h1-scale, 1));
+    }
+
+    .t-heritage h2 {
+      text-align: center;
+      border-bottom: 1.5px solid var(--A);
+      padding-bottom: 4px;
+      margin-bottom: 10px;
+      letter-spacing: .16em;
+    }
+
+    /* 6. Ribbon (bold accent header banner + 2 columns) */
+    .t-ribbon .rb-top {
+      display: grid;
+      grid-template-columns: 205px 1fr;
+      gap: 22px;
+      align-items: center;
+      margin-bottom: var(--sec-gap, 20px);
+    }
+
+    .t-ribbon.side-right .rb-top {
+      grid-template-columns: 1fr 205px;
+    }
+
+    .t-ribbon.side-right .rb-photo {
+      order: 2;
+    }
+
+    .t-ribbon.side-right .rb-banner {
+      order: 1;
+    }
+
+    .t-ribbon .rb-photo .photo {
+      width: 112px;
+      height: 112px;
+      border-radius: 12px;
+      margin: 0 auto;
+    }
+
+    .t-ribbon .rb-banner {
+      background: var(--A);
+      color: #fff;
+      border-radius: 10px;
+      padding: 18px 22px;
+    }
+
+    .t-ribbon .rb-banner h1 {
+      color: #fff;
+      font-size: calc(27px * var(--h1-scale, 1));
+    }
+
+    .t-ribbon .rb-banner .ttl {
+      color: rgba(255, 255, 255, .92);
+      border-bottom: 1px solid rgba(255, 255, 255, .35);
+      padding-bottom: 8px;
+      margin-bottom: 8px;
+    }
+
+    .t-ribbon .rb-contact {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 12px;
+      font-size: .88em;
+      color: rgba(255, 255, 255, .92);
+    }
+
+    .t-ribbon .rb-grid {
+      display: grid;
+      grid-template-columns: 205px 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    .t-ribbon.side-right .rb-grid {
+      grid-template-columns: 1fr 205px;
+    }
+
+    .t-ribbon.side-right .rb-main {
+      order: 1;
+    }
+
+    .t-ribbon.side-right .rb-side {
+      order: 2;
+    }
+
+    .t-ribbon .rb-side,
+    .t-ribbon .rb-main {
+      min-width: 0;
+    }
+
+    .t-ribbon h2 {
+      border-bottom: 1px solid var(--A);
+      padding-bottom: 3px;
+    }
+
+    /* 7. Studio (solid accent card inside soft-tinted full-height sidebar) */
+    .paper.t-studio {
+      padding: 0;
+      display: grid;
+      grid-template-columns: var(--side-w, 250px) 1fr;
+      align-items: stretch;
+    }
+
+    .paper.t-studio.side-right {
+      grid-template-columns: 1fr var(--side-w, 250px);
+    }
+
+    .paper.t-studio.side-right .st-main {
+      order: 1;
+    }
+
+    .paper.t-studio.side-right .st-side {
+      order: 2;
+    }
+
+    .st-side {
+      background: var(--A-soft);
+      min-width: 0;
+    }
+
+    .st-card {
+      background: var(--A);
+      color: #fff;
+      padding: 22px 18px 18px;
+      margin: 18px 14px 0;
+      border-radius: 10px;
+    }
+
+    .st-card .photo {
+      width: 96px;
+      height: 96px;
+      border-radius: 12px;
+      margin: 0 0 12px;
+    }
+
+    .st-card h1 {
+      color: #fff;
+      font-size: calc(25px * var(--h1-scale, 1));
+    }
+
+    .st-card .ttl {
+      color: rgba(255, 255, 255, .9);
+    }
+
+    .st-card .side-contact {
+      margin: 12px 0 0;
+      color: rgba(255, 255, 255, .92);
+    }
+
+    .st-side-body {
+      padding: 20px 22px 28px;
+    }
+
+    .st-side-body h2 {
+      border-bottom: 1px solid var(--A-mid);
+      padding-bottom: 4px;
+    }
+
+    .st-main {
+      padding: 0 0 28px;
+      min-width: 0;
+    }
+
+    .st-sum {
+      background: var(--A-soft);
+      padding: 18px 22px;
+      margin: 18px 28px var(--sec-gap, 19px);
+      border-radius: 10px;
+    }
+
+    .st-sum .sec-blk {
+      margin-bottom: 0;
+    }
+
+    .st-main > .sec-blk {
+      padding: 0 34px;
+    }
+
+    .st-main > .sec-blk:first-child {
+      padding-top: 28px;
+    }
+
+    .st-main h2 {
+      border-bottom: 1px solid #dde6e4;
+      padding-bottom: 4px;
+    }
+
+    /* 8. Horizon (soft top hero + contact bar + right sidebar by default) */
+    .paper.t-horizon {
+      padding: 0 0 34px;
+    }
+
+    .t-horizon .hz-hero {
+      background: var(--A-soft);
+      padding: 24px var(--pad-x, 54px) 18px;
+      display: flex;
+      gap: 20px;
+      align-items: center;
+    }
+
+    .t-horizon .hz-hero .photo {
+      margin: 0;
+      flex-shrink: 0;
+    }
+
+    .t-horizon .hz-intro {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .t-horizon .hz-intro .sec-summary {
+      margin: 10px 0 0;
+    }
+
+    .t-horizon .hz-bar {
+      background: var(--A-mid);
+      padding: 8px var(--pad-x, 54px);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 16px;
+      font-size: .9em;
+      color: #1d2a2a;
+      margin-bottom: var(--sec-gap, 19px);
+    }
+
+    .t-horizon .hz-grid {
+      display: grid;
+      grid-template-columns: 1fr 228px;
+      gap: 26px;
+      padding: 0 var(--pad-x, 54px);
+      align-items: start;
+    }
+
+    .t-horizon.side-left .hz-grid {
+      grid-template-columns: 228px 1fr;
+    }
+
+    .t-horizon.side-left .hz-side {
+      order: 1;
+    }
+
+    .t-horizon.side-left .hz-main {
+      order: 2;
+    }
+
+    .t-horizon .hz-main,
+    .t-horizon .hz-side {
+      min-width: 0;
+    }
+
+    .t-horizon h2 {
+      border-bottom: 1px solid var(--A);
+      padding-bottom: 3px;
+    }
+
+    /* 9. Compact (high-density 2-column executive layout) */
+    .t-compact .cp-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      border-bottom: 2px solid var(--A);
+      padding-bottom: 11px;
+      margin-bottom: 15px;
+    }
+
+    .t-compact .cp-id {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .t-compact .cp-id .photo {
+      width: 56px;
+      height: 56px;
+      border-radius: 8px;
+      margin: 0;
+      flex-shrink: 0;
+    }
+
+    .t-compact h1 {
+      font-size: calc(27px * var(--h1-scale, 1));
+    }
+
+    .t-compact .cp-contact {
+      text-align: right;
+      font-size: .88em;
+      color: #4b5b59;
+      line-height: 1.4;
+      flex-shrink: 0;
+    }
+
+    .t-compact .cp-grid {
+      display: grid;
+      grid-template-columns: 1.55fr 1fr;
+      gap: 22px;
+      align-items: start;
+    }
+
+    .t-compact.side-left .cp-grid {
+      grid-template-columns: 1fr 1.55fr;
+    }
+
+    .t-compact.side-left .cp-side {
+      order: 1;
+    }
+
+    .t-compact.side-left .cp-main {
+      order: 2;
+    }
+
+    .t-compact .cp-main,
+    .t-compact .cp-side {
+      min-width: 0;
+    }
+
+    .t-compact h2 {
+      border-bottom: 1px solid #d6e0dd;
+      padding-bottom: 3px;
+    }
+  </style>
+</head>
+
+<body>
+  <header class="top">
+    <div class="brand"><i></i>CV Builder</div>
+
+    <div class="cv-bar">
+      <select id="cv-select" aria-label="Active CV"></select>
+      <button class="btn sm" id="cv-new" title="Create blank CV">+ New</button>
+      <button class="btn sm" id="cv-dup" title="Duplicate active CV">Duplicate</button>
+      <button class="btn sm" id="cv-rename" title="Rename active CV">Rename</button>
+      <button class="btn sm danger" id="cv-delete" title="Delete active CV">Delete</button>
+    </div>
+
+    <nav class="tabs" role="tablist">
+      <button data-view="build" aria-selected="true">Build</button>
+      <button data-view="docs" aria-selected="false">Documents<span id="dcount"></span></button>
+    </nav>
+
+    <button class="btn" id="sample">Load sample</button>
+    <button class="btn" id="reset">Start over</button>
+    <button class="btn" id="open-ai-settings">AI Settings</button>
+    <button class="btn primary" id="open-ai-drawer">AI Assistant</button>
+  </header>
+
+  <main>
+    <section id="v-build" class="view on">
+      <div class="split">
+        <div class="editor-col">
+          <div class="seg ed-switch">
+            <button type="button" data-ed-tab="content" aria-pressed="true">Content</button>
+            <button type="button" data-ed-tab="design" aria-pressed="false">Design &amp; Templates</button>
+            <button type="button" data-ed-tab="data" aria-pressed="false">JSON Export / Import</button>
+          </div>
+
+          <div class="panel" id="score"></div>
+          <div id="ed"></div>
+          <div id="design-panel" class="hide"></div>
+
+          <div id="data-panel" class="panel hide">
+            <b>Export CV data</b>
+            <p class="hint">Exports exclude AI settings and API keys.</p>
+            <div class="data-acts">
+              <button class="btn sm primary" id="export-native">Download CV Builder JSON</button>
+              <button class="btn sm" id="export-jsonresume">Download JSON Resume</button>
+            </div>
+            <hr class="sep">
+            <b>Import JSON or JSON Resume</b>
+            <label class="field" style="margin-top:8px">
+              <span>Import mode</span>
+              <select id="json-import-mode">
+                <option value="new">Create a new CV (keep current)</option>
+                <option value="replace">Replace active CV</option>
+              </select>
+            </label>
+            <div class="data-acts">
+              <button class="btn sm" id="import-json-btn">Choose .json file</button>
+              <input type="file" id="json-file" accept=".json,application/json" hidden>
+            </div>
+            <label class="field" style="margin-top:8px">
+              <span>Or paste JSON directly</span>
+              <textarea id="json-paste" rows="5" placeholder='{"basics":{"name":"..."}} or CV Builder JSON'></textarea>
+            </label>
+            <div class="data-acts">
+              <button class="btn sm" id="import-paste-btn">Import pasted JSON</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="preview-col">
+          <div class="pv-bar">
+            <span class="pv-badge" id="pv-tpl-badge">Classic · A4</span>
+            <div class="seg-mini">
+              <button type="button" data-paper-quick="a4" aria-pressed="true">A4</button>
+              <button type="button" data-paper-quick="letter" aria-pressed="false">Letter</button>
+            </div>
+            <div class="sw" id="swatches"></div>
+            <button class="btn primary" id="print">Print / Save as PDF</button>
+          </div>
+          <div class="preview-wrap" id="pv">
+            <div id="stage"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="v-docs" class="view">
+      <div class="docs-grid">
+        <div>
+          <div class="drop" id="drop" role="button" tabindex="0">
+            <b>Upload your documents</b>
+            <span>Drop files here, or click to choose</span>
+            <small>Your current CV, certificates, cover letters or a photo · PDF, Word (.docx), text or image · up to 10 MB each</small>
+          </div>
+          <input type="file" id="files" multiple hidden accept=".pdf,.docx,.txt,.md,.rtf,.csv,.json,image/*">
+          <div id="doclist" class="doclist"></div>
+        </div>
+        <aside class="panel reader" id="reader">
+          <p class="empty">Choose <b>Read text</b> on a document to see what the builder found in it.</p>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <!-- AI Assistant Slide-over Drawer -->
+  <aside id="ai-drawer" class="drawer" aria-label="AI Assistant">
+    <div class="drawer-head">
+      <b>AI Assistant</b>
+      <div class="drawer-head-acts">
+        <button class="btn sm ghost" data-open-ai-settings="1">Settings</button>
+        <button class="btn sm ghost" data-close-ai-drawer="1">Close</button>
+      </div>
+    </div>
+    <div id="ai-drawer-body" class="drawer-body"></div>
+  </aside>
+
+  <!-- AI Settings Modal (Groq only) -->
+  <div id="ai-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="ai-modal-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <b id="ai-modal-title">AI Settings (Groq)</b>
+        <button class="btn sm ghost" id="ai-modal-close">Close</button>
+      </div>
+
+      <div class="notice-box">
+        <strong>Privacy &amp; Security Notice</strong>
+        <ul>
+          <li>Your Groq API key stays in this browser; requests go directly to <code>api.groq.com</code>.</li>
+          <li>Your CV content is sent to Groq when you run an AI action.</li>
+          <li>Browser storage is not a secure vault — use a free-tier or restricted key from <code>console.groq.com</code>.</li>
+        </ul>
+      </div>
+
+      <form class="grid" onsubmit="return false">
+        <label class="field wide">
+          <span class="field-lbl"><span>Groq API Key</span><button type="button" class="btn sm ghost" id="ai-toggle-key">Show</button></span>
+          <input id="ai-api-key" type="password" autocomplete="off" placeholder="gsk_...">
+        </label>
+        <label class="field wide">
+          <span>Model</span>
+          <input id="ai-model" type="text" list="groq-models" placeholder="openai/gpt-oss-120b">
+          <datalist id="groq-models">
+            <option value="openai/gpt-oss-120b"></option>
+            <option value="openai/gpt-oss-20b"></option>
+            <option value="llama-3.1-8b-instant"></option>
+            <option value="qwen/qwen3-32b"></option>
+          </datalist>
+        </label>
+        <label class="check-row wide">
+          <input id="ai-remember" type="checkbox">
+          <span>Remember API key on this device (<code>localStorage</code> instead of session-only)</span>
+        </label>
+      </form>
+
+      <p id="ai-test-status" class="hint"></p>
+
+      <div class="modal-acts">
+        <button type="button" class="btn" id="ai-test-btn">Test connection</button>
+        <button type="button" class="btn danger ghost" id="ai-clear-key-btn">Clear key</button>
+        <button type="button" class="btn primary" id="ai-save-btn">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <!-- Ordered plain scripts (no ES modules so file:// works cleanly) -->
+  <script src="js/store.js"></script>
+  <script src="js/templates.js"></script>
+  <script src="js/docs.js"></script>
+  <script src="js/ai-client.js"></script>
+  <script src="js/ai-actions.js"></script>
+  <script src="js/app.js"></script>
+</body>
+
+</html>
