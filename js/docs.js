@@ -266,42 +266,37 @@
     }
   }
 
+  // Replace the active CV content completely with parsed data from the document (never merges with old CV).
   function applyPatch(pt) {
-    const cv = CVB.store.getCV();
+    if (!pt || typeof pt !== 'object') return 0;
+    const next = CVB.store.blankCV();
+    next.settings = { ...CVB.store.getCV().settings };
+
     let n = 0;
     for (const [k, v] of Object.entries(pt.personal || {})) {
-      if (v && !cv.personal[k]) {
-        cv.personal[k] = v;
+      if (v && k in next.personal) {
+        next.personal[k] = v;
         n++;
       }
     }
-    if (pt.summary && !cv.summary.trim()) {
-      cv.summary = pt.summary;
+    if (pt.summary && pt.summary.trim()) {
+      next.summary = pt.summary.trim();
       n++;
     }
-    if (pt.skills && !cv.skills.trim()) {
-      cv.skills = pt.skills;
+    if (pt.skills && pt.skills.trim()) {
+      next.skills = pt.skills.trim();
       n++;
     }
     for (const k of ['experience', 'education', 'projects', 'certifications', 'languages']) {
-      const add = pt[k] || [];
-      if (!add.length) continue;
-      const has = cv[k].some((x) => Object.values(x).some(Boolean));
-      if (!has) {
-        cv[k] = add;
+      const add = Array.isArray(pt[k]) ? pt[k] : [];
+      if (add.length) {
+        next[k] = add;
         n += add.length;
-        continue;
       }
-      const keys = new Set(cv[k].map((x) => Object.values(x).slice(0, 2).join('|').toLowerCase()));
-      add.forEach((x) => {
-        const key = Object.values(x).slice(0, 2).join('|').toLowerCase();
-        if (!keys.has(key)) {
-          cv[k].push(x);
-          keys.add(key);
-          n++;
-        }
-      });
     }
+
+    if (!n) return 0;
+    CVB.store.replaceActiveCV(next, CVB.store.deriveName(next));
     return n;
   }
 
@@ -561,7 +556,7 @@
 
     const nonContact = headerSlice.filter((l) => !isContactLine(l));
     const ni = nonContact.findIndex((l) =>
-      /^\p{L}[\p{L}.'-]*(?:\s+\p{L}[\p{L}.'-]*){1,3}(?:,\s*[A-Za-z.]{2,10})*$/u.test(l)
+      /^\p{Lu}[\p{L}.'-]*(?:\s+(?:de|la|del|van|von|al|bin|\p{Lu}[\p{L}.'-]*)){1,3}(?:,\s*[A-Za-z.]{2,10})*$/u.test(l)
     );
     if (ni >= 0) {
       out.personal.name = nonContact[ni];

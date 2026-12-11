@@ -940,22 +940,9 @@
     } else if (a === 'read') {
       docs.openReader(d);
     } else if (a === 'fill') {
-      const parsed = docs.parseCV(d.text);
-      const n = docs.applyPatch(parsed);
+      const n = docs.applyPatch(docs.parseCV(d.text));
       refreshAll();
-      if (n) {
-        toast(`Added ${n} item${n > 1 ? 's' : ''} from ${d.name}`);
-      } else {
-        const foundAny = Boolean(
-          parsed.summary || parsed.skills || parsed.experience.length || parsed.education.length ||
-          Object.values(parsed.personal || {}).some(Boolean)
-        );
-        toast(
-          foundAny
-            ? 'All detected fields already match or are filled — click + New CV to import fresh.'
-            : 'Nothing new found in that document'
-        );
-      }
+      toast(n ? `Filled ${n} item${n > 1 ? 's' : ''} from ${d.name}` : 'Nothing found in that document');
       setView('build');
     } else if (a === 'photo') {
       docs
